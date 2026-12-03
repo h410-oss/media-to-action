@@ -92,3 +92,27 @@ def test_markdown_endpoint_is_available_after_analysis(client, db_session):
     response = client.get(f"/jobs/{job.id}/markdown")
     assert response.status_code == 200
     assert "We will ship Friday." in response.text
+
+
+def test_markdown_endpoint_groups_content_as_a_note(client, db_session):
+    import json
+    from tests.test_state_machine import make_job
+
+    job = make_job(JobStatus.WAITING_REVIEW)
+    job.analysis_json = json.dumps({"summary": "チームは金曜のリリースに合意しました。"}, ensure_ascii=False)
+    items = [
+        ActionItem(id="note-decision", job_id=job.id, idempotency_key="note-decision", kind="decision", title="金曜にリリース", detail="公開を金曜日に行います。", labels_json="[]", evidence_quote="金曜に公開します。", selected=False),
+        ActionItem(id="note-qa", job_id=job.id, idempotency_key="note-qa", kind="qa", title="テストは完了しましたか？", detail="明日までに確認します。", labels_json="[]", evidence_quote="テストは完了しましたか。\n明日までに確認します。", selected=False),
+        ActionItem(id="note-action", job_id=job.id, idempotency_key="note-action", kind="action", title="リリースノートを作成", detail="リリースノートを準備します。", labels_json="[]", evidence_quote="資料を準備します。", selected=True),
+    ]
+    db_session.add(job)
+    db_session.add_all(items)
+    db_session.commit()
+
+    response = client.get(f"/jobs/{job.id}/markdown")
+    assert response.status_code == 200
+    assert "## 概要" in response.text
+    assert "## 決定事項" in response.text
+    assert "## 質疑応答" in response.text
+    assert "## TODO / アクション" in response.text
+

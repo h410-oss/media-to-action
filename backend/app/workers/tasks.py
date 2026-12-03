@@ -98,7 +98,7 @@ def _flatten_analysis(job: Job, analysis: dict) -> list[ActionItem]:
     if job.mode == Mode.MEETING.value:
         groups = (("decision", "decisions"), ("issue", "issues"), ("action", "actions"))
     else:
-        groups = (("key_point", "key_points"), ("strength", "strengths"), ("question", "questions"), ("next_action", "next_actions"))
+        groups = (("key_point", "key_points"), ("strength", "strengths"), ("next_action", "next_actions"))
 
     records: list[ActionItem] = []
     for kind, name in groups:
@@ -133,8 +133,39 @@ def _flatten_analysis(job: Job, analysis: dict) -> list[ActionItem]:
                     labels_json=json.dumps(stable_fields["labels"], ensure_ascii=False),
                     evidence_quote=stable_fields["quote"],
                     evidence_timestamp=stable_fields["timestamp"],
+                    selected=kind in {"action", "next_action"},
                 )
             )
+    for index, value in enumerate(analysis.get("qa", [])):
+        evidence = value.get("evidence", [])
+        quotes = [entry["quote"].strip() for entry in evidence if entry.get("quote", "").strip()]
+        if not quotes:
+            continue
+        timestamps = [entry.get("timestamp") for entry in evidence if entry.get("timestamp") is not None]
+        question = value["question"].strip()
+        answer = (value.get("answer") or "").strip()
+        title = question
+        detail = answer or "資料内に回答はありません。"
+        key_data = json.dumps(
+            {"doc_id": job.doc_id, "item_id": f"qa:{index}", "question": question, "answer": answer, "quotes": quotes},
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        records.append(
+            ActionItem(
+                id=str(uuid.uuid5(uuid.UUID(job.id), f"qa:{index}")),
+                job_id=job.id,
+                idempotency_key=hashlib.sha256(key_data.encode("utf-8")).hexdigest(),
+                kind="qa",
+                title=title,
+                detail=detail,
+                labels_json="[]",
+                evidence_quote="\n".join(quotes),
+                evidence_timestamp=timestamps[0] if timestamps else None,
+                selected=False,
+            )
+        )
     return records
 
 
@@ -264,3 +295,4 @@ def dispatch_job(self, job_id: str) -> dict[str, str]:
         transition_job(db, job, target, progress)
         db.commit()
         return {"job_id": job_id, "status": job.status.value}
+

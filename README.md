@@ -51,6 +51,7 @@ stateDiagram-v2
 - 入力は NormalizedDocument（SHA-256 の doc_id、source type、mode、raw text、時刻・話者付き segments、metadata）に統一します。
 - BaseTranscriber により Groq Whisper とオプションの faster-whisper を切り替えます。動画・音声は ffmpeg で mono/16 kHz の WAV に変換し、8分単位で分割してタイムスタンプを補正します。
 - 会議と説明会で異なる Pydantic 出力モデル・プロンプトを使用し、Groq JSON Schema strict mode と Pydantic 検証を適用します。
+- 抽出結果は会議・説明会に応じた見出し付き Markdown ノートにまとめます。決定事項、質疑応答、課題、要点、特徴などはノートに残し、GitHub Issue は TODO / ネクストアクションだけを初期選択します。出力文は入力資料の言語にそろえます。
 - SQLite は DATABASE_URL で切替可能な SQLAlchemy 構成です。ジョブと出力項目にユニークな冪等性キーを保持します。GitHub Issue 本文にキーを含め、ネットワーク結果が曖昧な再試行でも既存 Issue を先に検索します。
 - 状態遷移は許可表で検証します。外部 API のレート制限・一時障害は指数バックオフで再試行し、最終失敗項目だけ再投入できます。
 - BaseDestinationProvider が出力先の拡張境界です。Phase 1 は GitHub Issues と Markdown を実装し、Phase 2 の Notion は同じ境界に provider を追加できます。`DESTINATION_PROVIDER_CLASS` で provider を切替可能です。抽出層には BaseAnalysisValidator の Phase 1 identity 実装を置き、`ANALYSIS_VALIDATOR_CLASS` で Phase 2 検証器を差し込めます。
@@ -126,3 +127,4 @@ Groq、GitHub、Redisを使う処理はモックし、取り込み、冪等性�
 - 検証エージェントAIを抽出後・レビュー前の任意ステップとして追加し、重複候補や根拠不足を注釈します。
 - BaseDestinationProvider の実装として NotionProvider を追加します。
 - PostgreSQL とオブジェクトストレージを運用規模に合わせて選択します。
+

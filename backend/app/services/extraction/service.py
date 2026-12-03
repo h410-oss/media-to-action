@@ -93,16 +93,23 @@ def _call_groq(document: NormalizedDocument, segment_chunk: list[Segment]) -> Ba
 
 def extract_document(document: NormalizedDocument) -> BaseModel:
     result_model, _name = _schema_for(document.mode)
-    combined = {key: [] for key in result_model.model_fields}
+    combined = {key: [] for key in result_model.model_fields if key != "summary"}
+    summary_parts: list[str] = []
     segments = document.segments
     if not segments:
         segments = [Segment(id="source-00000", timestamp=None, speaker=None, text=document.raw_text)]
     for segment_chunk in _chunks(segments):
         result = _call_groq(document, segment_chunk)
         for name, items in result.model_dump().items():
-            combined[name].extend(items)
+            if name == "summary":
+                if items.strip():
+                    summary_parts.append(items.strip())
+            else:
+                combined[name].extend(items)
+    combined["summary"] = "\n\n".join(dict.fromkeys(summary_parts))
     try:
         return result_model.model_validate(combined)
     except ValidationError as exc:
         logger.exception("Could not merge structured extraction chunks")
         raise ExtractionError(f"Merged extraction response was invalid: {exc}") from exc
+

@@ -10,7 +10,9 @@ from tests.test_state_machine import make_job
 def meeting_analysis():
     return MeetingAnalysis.model_validate(
         {
+            "summary": "The team agreed on the release plan.",
             "decisions": [{"title": "Ship Friday", "detail": "Release on Friday", "labels": ["release"], "evidence": {"timestamp": 10.0, "quote": "Let's ship on Friday."}}],
+            "qa": [{"question": "Is the test complete?", "answer": "Aki will confirm it.", "evidence": [{"timestamp": 18.0, "quote": "Is the test complete?"}, {"timestamp": 19.0, "quote": "Aki will confirm it."}]}],
             "issues": [],
             "actions": [{"title": "Draft release notes", "detail": "Prepare the release notes", "owner": "Aki", "due_date": None, "labels": ["docs"], "evidence": {"timestamp": 20.0, "quote": "Aki will draft the release notes."}}],
         }
@@ -43,8 +45,10 @@ def test_process_job_normalizes_analyzes_and_waits_for_review(db_session, monkey
     assert result["status"] == "WAITING_REVIEW"
     assert persisted.status == JobStatus.WAITING_REVIEW
     assert persisted.normalized_document_json
-    assert len(persisted.items) == 2
+    assert len(persisted.items) == 3
     assert all(item.status == ItemStatus.PENDING for item in persisted.items)
+    selected_by_kind = {item.kind: item.selected for item in persisted.items}
+    assert selected_by_kind == {"decision": False, "action": True, "qa": False}
 
 
 def test_dispatch_job_marks_completed_and_skips_unselected(db_session, monkeypatch):
@@ -106,3 +110,4 @@ def test_dispatch_job_reports_partial_failure(db_session, monkeypatch):
 class FakeLock:
     def release(self):
         pass
+

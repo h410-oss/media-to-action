@@ -24,6 +24,7 @@ KIND_LABELS = {
     "key_point": "重要ポイント",
     "strength": "特徴・強み",
     "question": "疑問点",
+    "qa": "質疑応答",
     "next_action": "ネクストアクション",
 }
 
@@ -124,7 +125,7 @@ if job["status"] == "QUEUED" and job.get("error_message"):
 
 if job["status"] == "WAITING_REVIEW":
     st.subheader("確認・編集")
-    st.caption("根拠を確認し、必要な項目だけを選択して編集してください。担当者・期限が未定の項目には警告を表示します。")
+    st.caption("全項目は見出し付きノートにまとまります。GitHub Issue はTODOを初期選択しています。起票項目を確認し、必要に応じて編集してください。")
     for item in job["items"]:
         title = f"{KIND_LABELS.get(item['kind'], item['kind'])}: {item['title']}"
         with st.expander(title, expanded=True):
@@ -178,7 +179,9 @@ if job["status"] == "WAITING_REVIEW":
 
     try:
         markdown_response = api("GET", f"/jobs/{selected_id}/markdown")
-        st.download_button("レビュー内容をMarkdownでダウンロード", data=markdown_response.content, file_name=f"{selected_id}-actions.md", mime="text/markdown")
+        with st.expander("ノートプレビュー", expanded=False):
+            st.markdown(markdown_response.text)
+        st.download_button("ノートをMarkdownでダウンロード", data=markdown_response.content, file_name=f"{selected_id}-notes.md", mime="text/markdown")
     except httpx.HTTPStatusError:
         pass
 
@@ -208,6 +211,9 @@ if job["status"] in TERMINAL:
                 show_api_error(exc)
     try:
         markdown_response = api("GET", f"/jobs/{selected_id}/markdown")
-        st.download_button("Markdownをダウンロード", data=markdown_response.content, file_name=f"{selected_id}-actions.md", mime="text/markdown")
+        with st.expander("ノートプレビュー", expanded=False):
+            st.markdown(markdown_response.text)
+        st.download_button("ノートをMarkdownでダウンロード", data=markdown_response.content, file_name=f"{selected_id}-notes.md", mime="text/markdown")
     except httpx.HTTPStatusError:
         pass
+
