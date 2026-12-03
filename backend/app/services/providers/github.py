@@ -91,7 +91,8 @@ class GitHubIssueProvider(BaseDestinationProvider):
             existing = self.client.get(
                 f"{self.settings.github_api_url.rstrip('/')}/search/issues",
                 headers=headers,
-                params={"q": f'repo:{repository} in:body "{marker}"'},
+                # GitHub's Search Issues endpoint requires an explicit issue/PR qualifier.
+                params={"q": f'repo:{repository} is:issue in:body "{marker}"'},
             )
             self._raise_for_status(existing)
             matches = existing.json().get("items", [])
@@ -135,3 +136,4 @@ class GitHubIssueProvider(BaseDestinationProvider):
             raise TransientProviderError(f"GitHub rate limit reached: {response.text[:500]}")
         if response.is_error:
             raise ProviderError(f"GitHub returned HTTP {response.status_code}: {response.text[:500]}")
+

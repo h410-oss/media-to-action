@@ -33,6 +33,8 @@ def test_github_provider_searches_idempotency_marker_before_creating(monkeypatch
     client = httpx.Client(transport=httpx.MockTransport(handler))
     result = GitHubIssueProvider(client=client).publish(job, [item])[0]
     assert result.url.endswith("/issues/17")
+    search_query = next(call.url.params["q"] for call in calls if call.url.path.endswith("/search/issues"))
+    assert "is:issue" in search_query
     assert len(calls) == 4
     assert json.loads(calls[3].content)["title"] == "Prepare release"
     assert json.loads(calls[3].content)["labels"] == ["release"]
@@ -64,3 +66,4 @@ def test_markdown_export_includes_evidence_and_issue_url():
     assert "I will draft them." in markdown
     assert "21.20秒" in markdown
     assert "https://example.test/issue/1" in markdown
+
