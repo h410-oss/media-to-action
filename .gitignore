@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# media-to-action runtime data and credentials
+.env
+*.db
+*.sqlite
+*.sqlite3
+data/
+uploads/
+media_tmp/
+*.upload
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
